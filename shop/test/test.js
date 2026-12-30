@@ -4,11 +4,11 @@ import http from 'node:http';
 import path from 'node:path';
 import { createHmac } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const root = path.resolve(import.meta.dirname, '..'), game = path.resolve(root, '../site'), out = process.argv[2];
+const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2];
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const SHOP = 'http://localhost:8799', SECRET = 'test-secret', wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -29,18 +29,12 @@ const paid = (o, extra = {}) => ({ id: o.id, object: 'checkout', order: { status
 const refunded = (o, part = 499) => ({ id: 'ref_1', status: 'succeeded', refund_amount: part, transaction: { id: o.payment, amount_paid: 499 }, checkout: { id: o.id, metadata: o.metadata } });
 const post = async (p, b) => { const r = await fetch(SHOP + p, { method: 'POST', body: JSON.stringify(b), headers: { 'content-type': 'application/json' } }); return { status: r.status, ...await r.json() }; };
 
-// ---------- the game, switched to the web shop ----------
-const site = http.createServer((q, r) => {
-  const f = path.join(game, q.url === '/' ? 'index.html' : path.basename(q.url)); if (!existsSync(f)) { r.writeHead(404); return r.end(); }
-  let s = readFileSync(f, 'utf8'); if (f.endsWith('config.js')) s = s.replace(/provider: 'demo',( +)\/\/ web/, "provider: 'shop',$1// web").replace("shopUrl: ''", `shopUrl: '${SHOP}'`);
-  r.writeHead(200, { 'content-type': { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' }[path.extname(f)] }); r.end(s);
-}).listen(8797);
-
-const store = mkdtempSync(path.join(tmpdir(), 'shop-')), envFile = path.join(store, 'env');
-writeFileSync(envFile, `CREEM_API=http://localhost:8798\nCREEM_API_KEY=test-key\nCREEM_WEBHOOK_SECRET=${SECRET}\nCREEM_PRODUCT_MEDIUM=prod_m\nCREEM_PRODUCT_LARGE=prod_l\n`);
+const store = mkdtempSync(path.join(tmpdir(), 'shop-'));
+const vars = ['CREEM_API=http://localhost:8798', 'CREEM_API_KEY=test-key', 'CREEM_WEBHOOK_SECRET=' + SECRET, 'CREEM_PRODUCT_MEDIUM=prod_m', 'CREEM_PRODUCT_LARGE=prod_l'];
 const opts = { cwd: root, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } };
+execFileSync('node', ['build.js'], { ...opts, env: { ...opts.env, SHOP_URL: SHOP } });
 execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', store], { ...opts, stdio: 'pipe' });
-const server = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--persist-to', store, '--env-file', envFile], { ...opts, detached: true });
+const server = spawn('npx', ['wrangler', 'pages', 'dev', '--port', '8799', '--persist-to', store, ...vars.flatMap(v => ['--binding', v])], { ...opts, detached: true });
 let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
 const sql = q => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--persist-to', store, '--command', q], { ...opts, stdio: 'pipe' });
 
@@ -52,8 +46,9 @@ try {
   const shot = (q, n) => out && q.screenshot({ path: path.join(out, n + '.png'), fullPage: true });
   const ev = f => p.evaluate(f), collect = async () => { await p.reload(); await wait(700); return ev(() => S.credits); };
 
-  await p.goto('http://localhost:8797/'); await wait(400);
+  await p.goto(SHOP + '/play/'); await wait(400);
   ok(!await ev(() => S.shopKey), 'a player who never opens the shop gets no key and is not looked up');
+  ok(!await p.isVisible('#banner'), 'the published web game has no ad placeholder'); await ev(() => needCredits(15, 'hint')); ok(!/ad/i.test((await p.locator('#sheet button').allInnerTexts()).join()), 'and does not offer an ad it cannot show'); await wait(500); await p.locator('#sheet .quiet').tap();
   await p.tap('#goShop'); ok(await p.locator('[data-pack]').count() === 2, 'the web game sells only the two larger packs');
   await p.tap('[data-playerid]'); const id = await p.locator('.playerId').innerText(); ok(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(id), 'player ID shown: ' + id); await wait(500); await shot(p, 'player-id'); await p.locator('#sheet button').tap();
 
@@ -69,7 +64,7 @@ try {
   ok((await message('checkout.completed', paid(o, { metadata: { game: 'other' } }))).status === 200 && await collect() === 60, 'an order for another game is ignored');
   ok((await message('checkout.completed', paid(o))).status === 200 && (await message('checkout.completed', paid(o))).status === 200, 'payment confirmed, twice');
   ok(await collect() === 660, 'credits added once'); ok(await collect() === 660, 'and not again at the next start');
-  const thief = await post('/api/collect', { key: 'a'.repeat(64) }); ok(thief.player !== id && !thief.purchases.length, 'another key sees nothing'); ok((await post('/api/collect', { key: id })).status === 400, 'the player ID alone cannot collect');
+  const thief = await post('/api/collect', { key: 'a'.repeat(64) }); ok(thief.player !== id && !thief.purchases.length, 'another key sees nothing'); ok((await post('/api/collect', { key: id })).status === 400, 'the player ID alone cannot collect'); ok((await fetch(SHOP + '/api/collect', { method: 'OPTIONS' })).headers.get('access-control-allow-origin') === '*', 'the iPhone app may ask too');
 
   await shop.goto(SHOP + '/?paid=1'); ok(await shop.isVisible('#paid') && !await shop.isVisible('#buy'), 'thank-you page'); await shot(shop, 'thanks');
   const wrong = id.slice(0, -1) + (id.endsWith('0') ? '1' : '0');
@@ -99,4 +94,4 @@ try {
   ok(badCalls === 0, 'every call to Creem carried the key'); ok(!errors.length, 'no page errors ' + errors.join());
   for (const w of [320, 1280]) { const q = await b.newPage({ viewport: { width: w, height: 800 } }); await q.goto(SHOP); await q.waitForSelector('.pack'); ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${w}`); await shot(q, 'shop-' + w); await q.close(); }
 } catch (e) { ok(false, e.stack + '\n' + log.slice(-1500)); }
-await b.close(); process.kill(-server.pid); creem.close(); site.close(); setTimeout(() => process.exit(), 300);
+await b.close(); process.kill(-server.pid); creem.close(); setTimeout(() => process.exit(), 300);

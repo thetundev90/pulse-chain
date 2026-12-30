@@ -6,6 +6,7 @@ import { createCheckout, readEvent, refund } from './creem.js';
 const DAY = 86400e3, WITHDRAW_DAYS = 14, MAX_PER_30_DAYS = 5;     // the limit protects children and stolen cards
 const OPEN = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
+const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 const fail = (error, status = 400) => json({ error }, status);
 
 export default {
@@ -29,9 +30,12 @@ export default {
   }
 };
 
+// 10 requests a minute for each internet address, which is kept only in scrambled form.
 async function tooFast(request, env) {
-  if (!env.LIMIT) return false;
-  return !(await env.LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' })).success;
+  const now = Date.now(), who = hex(await sha256(`${request.headers.get('cf-connecting-ip')}:${Math.floor(now / 60e3)}`));
+  const { n } = await env.DB.prepare('INSERT INTO tries (who, n, at) VALUES (?, 1, ?) ON CONFLICT DO UPDATE SET n = n + 1 RETURNING n').bind(who, now).first();
+  if (n === 1) await env.DB.prepare('DELETE FROM tries WHERE at < ?').bind(now - 3600e3).run();
+  return n > 10;
 }
 
 async function checkout({ player, pack, adult }, env, origin) {
@@ -93,5 +97,5 @@ async function withdraw({ player, email, confirm }, env) {
 
 // The address itself is not kept.
 async function emailHash(player, email) {
-  return [...await sha256(player + ':' + String(email).trim().toLowerCase())].map(b => b.toString(16).padStart(2, '0')).join('');
+  return hex(await sha256(player + ':' + String(email).trim().toLowerCase()));
 }

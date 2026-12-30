@@ -1,7 +1,7 @@
 // Everything about money lives here: ads, credit packs and prices.
 const CONFIG = {
   ads: {
-    provider: 'demo',            // 'demo' shows placeholders. 'google' loads AdSense.
+    provider: 'demo',            // 'demo' shows placeholders. 'google' loads AdSense. 'none' has no ads and no offers to watch one.
     client: 'ca-pub-0000000000000000', // your AdSense publisher id
     bannerSlot: '0000000000',    // your AdSense display ad unit id
     test: true,                  // Google's test mode. Set to false only when the game is live.

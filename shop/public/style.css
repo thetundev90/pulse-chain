@@ -28,6 +28,7 @@ button:disabled{opacity:.6;cursor:default}
 summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:8px 0}
 details form,details div{margin-top:10px}
 .note{background:var(--pool);color:var(--white);border-radius:14px;padding:10px 14px;margin-bottom:16px}
+.intro{margin-bottom:20px}
 footer{padding:4px 16px;display:grid;gap:8px}
 a{color:inherit;overflow-wrap:anywhere}
 :focus-visible{outline:3px solid var(--pool);outline-offset:3px}

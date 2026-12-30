@@ -14,6 +14,8 @@ const Ads = (() => {
   const push = o => window.adsbygoogle.push(o);
   if (google) push({ preloadAdBreaks: 'on', sound: 'on' });
 
+  if (c.provider === 'none') { $('banner').classList.add('empty'); return { banner() {}, visible() {}, fullScreen: async () => {}, rewarded: async () => false }; }
+
   function banner() {
     const box = $('bannerSlot');
     if (!google) { box.innerHTML = '<div class="demoAd">Your banner ad appears here</div>'; return; }

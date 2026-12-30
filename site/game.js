@@ -147,7 +147,7 @@ function sheet(html, buttons) {
 }
 function needCredits(cost, what) {
   const opts = [];
-  if (what === 'hint') opts.push(['Watch an ad for a free hint', async () => { if (await Ads.rewarded('free_hint')) { S.freeHints++; save(); drawTools(); useHint(); } else toast('No ad is ready. Try again later.'); }]);
+  if (what === 'hint' && CONFIG.ads.provider !== 'none') opts.push(['Watch an ad for a free hint', async () => { if (await Ads.rewarded('free_hint')) { S.freeHints++; save(); drawTools(); useHint(); } else toast('No ad is ready. Try again later.'); }]);
   opts.push(['Get credits', () => show('shop'), 'big'], ['Not now', () => { if (screen === 'game' && G.mode !== 'rush') judge(G); }, 'quiet']);
   sheet(`<h2>Not enough credits</h2><p>This costs ${cost}. You have ${S.credits}.</p>`, opts);
 }
@@ -378,7 +378,7 @@ function rushOver(g) {
     live.forEach(i => { g.b.val[i] = 0; g.b.kind[i] = 0; FX.pop(i, '--foam'); }); layout(); g.last = performance.now(); requestAnimationFrame(rushTick);
   };
   sheet(`<h2>The pool is full</h2><p>${g.score} points so far. Clear half the pool and keep going?</p>`, [
-    ['Watch an ad to continue', async () => { if (await Ads.rewarded('second_chance')) revive(); else { toast('No ad is ready right now.'); finish(); } }],
+    ...CONFIG.ads.provider === 'none' ? [] : [['Watch an ad to continue', async () => { if (await Ads.rewarded('second_chance')) revive(); else { toast('No ad is ready right now.'); finish(); } }]],
     [`Continue for ${COST.secondChance} credits`, () => { if (pay(COST.secondChance)) revive(); else { toast(`You need ${COST.secondChance} credits.`); rushOver(g); } }],
     ['End round', finish, 'quiet']]);
 }

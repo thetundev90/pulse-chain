@@ -6,4 +6,5 @@ www/
 *.mobileprovision
 build
 .wrangler/
+shop/dist/
 .dev.vars*
