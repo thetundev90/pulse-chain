@@ -7,7 +7,7 @@ The **App Store page** workflow on GitHub reads this file and `app-store.json`, 
 - **Category:** Games, Puzzle
 - **Keywords (100 bytes max):** puzzle,logic,brain,chain reaction,strategy,tap,fish,daily,offline,think,levels
 - **Copyright:** the year and the owner's name, in `app-store.json`
-- **Support URL / Privacy Policy URL:** `website` in `app-store.json`, once `privacy.html` is online
+- **Support URL / Privacy Policy URL:** in `app-store.json`
 - **Marketing URL:** the same website. AdMob looks for `app-ads.txt` at its root, such as `https://example.com/app-ads.txt`
 
 ## Description

@@ -1,7 +1,10 @@
 {
-  "website": "",
+  "privacyUrl": "https://thetundev90.github.io/pulse-chain/privacy/",
+  "supportUrl": "https://thetundev90.github.io/support/",
+  "marketingUrl": "https://thetundev90.github.io/",
   "copyright": "",
   "skipCountries": ["CHN", "VNM"],
+  "ageRatingConfirmed": false,
   "ageRating": {
     "advertising": true, "gambling": false, "lootBox": false, "unrestrictedWebAccess": false, "userGeneratedContent": false,
     "messagingAndChat": false, "socialMedia": false, "healthOrWellnessTopics": false, "parentalControls": false, "ageAssurance": false,

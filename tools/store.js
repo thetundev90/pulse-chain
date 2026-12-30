@@ -62,10 +62,10 @@ async function fill() {
   await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', 'GAMES_PUZZLE') }).then(() => ''));
   await step('subtitle and privacy link', async () => {
     const l = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data[0];
-    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), ...(c.website && { privacyPolicyUrl: c.website + '#privacy' }) });
-    return c.website ? '' : ' (no privacy link yet: website is empty in store/app-store.json)';
+    await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl });
   });
-  await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
+  if (!c.ageRatingConfirmed) console.log('SKIP  age rating: not confirmed yet, see ageRatingConfirmed in store/app-store.json');
+  else await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
 
   let v = (await get(`/v1/apps/${app.id}/appStoreVersions`)).data[0];
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
@@ -77,7 +77,7 @@ async function fill() {
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: ref('appStoreVersions', v.id) } } });
   });
   const text = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data[0];
-  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), ...(c.website && { supportUrl: c.website }) }).then(() => ''));
+  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
   for (const [dir, screenshotDisplayType] of [['6.9-inch', 'APP_IPHONE_67'], ['6.3-inch', 'APP_IPHONE_61']]) await step(dir + ' screenshots', async () => {
     let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === screenshotDisplayType);
     if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } })).data;
