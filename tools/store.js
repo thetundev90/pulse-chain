@@ -1,4 +1,4 @@
-// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | fill
+// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register
 // It never submits the app for review. Apple has no API for creating the app record, the privacy answers or the agreements.
 const { token } = require('./check-apple.js'), { appId } = require('../capacitor.config.json');
 async function api(method, path, body) {
@@ -25,5 +25,13 @@ async function inspect() {
   await show('names', async () => brief(await get(`/v1/appInfos/${infos[0].id}/appInfoLocalizations`)));
   await show('age rating', async () => brief(await get(`/v1/appInfos/${infos[0].id}/ageRatingDeclaration`)));
 }
-if (process.argv[2] !== 'inspect') { console.error('Only inspect is ready'); process.exit(1); }
-inspect().catch(e => { console.log('::error::' + e.message); process.exit(1); });
+// Registers the bundle id, so that it can be picked when the app record is created. Does nothing if it is there already.
+async function register() {
+  const found = (await get(`/v1/bundleIds?limit=200&filter[identifier]=${appId}`)).data.find(b => b.attributes.identifier === appId);
+  if (found) return console.log('The bundle id is already registered.');
+  await api('POST', '/v1/bundleIds', { data: { type: 'bundleIds', attributes: { identifier: appId, name: 'Pulse Chain', platform: 'IOS' } } });
+  console.log('Registered the bundle id ' + appId);
+}
+const jobs = { inspect, register };
+if (!Object.hasOwn(jobs, process.argv[2])) { console.error('Use one of: ' + Object.keys(jobs).join(', ')); process.exit(1); }
+jobs[process.argv[2]]().catch(e => { console.log('::error::' + e.message); process.exit(1); });

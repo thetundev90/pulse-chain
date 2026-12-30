@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; fill writes the page but never submits it
+        description: inspect only reads; register adds the bundle id
         type: choice
-        options: [inspect, fill]
+        options: [inspect, register]
 permissions:
   contents: read
 concurrency: store
