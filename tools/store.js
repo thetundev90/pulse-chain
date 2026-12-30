@@ -74,9 +74,10 @@ async function fill() {
   let v = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).data[0];
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
   // MANUAL: once Apple approves the app, it waits until you press Release.
-  await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL', ...(c.copyright && { copyright: c.copyright }) }).then(() => ''));
+  await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL' }).then(() => ''));
   await step('review notes', async () => {
     const attributes = { demoAccountRequired: false, notes: part('Notes for App Review') }, d = await orNull(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`);
+    if (d?.data && d.data.attributes.notes === attributes.notes) return ' (already there)';   // Apple refuses changes until the review contact is filled in
     if (d?.data) await patch('appStoreReviewDetails', d.data.id, attributes);
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: ref('appStoreVersions', v.id) } } });
   });
