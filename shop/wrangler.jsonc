@@ -3,11 +3,11 @@
   "name": "pulse-chain-shop",
   "pages_build_output_dir": "dist",    // made by build.js
   "compatibility_date": "2026-12-01",
-  "d1_databases": [{ "binding": "DB", "database_name": "pulse-chain-shop", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "pulse-chain-shop", "database_id": "0eb8bad8-af5e-421e-8bbf-65e40d4b1975" }],
   "vars": {
     "CREEM_API": "https://test-api.creem.io",    // no real money. The live address is https://api.creem.io
-    "CREEM_PRODUCT_MEDIUM": "",
-    "CREEM_PRODUCT_LARGE": "",
+    "CREEM_PRODUCT_MEDIUM": "prod_2hvb0ZgeHe3IVlso7nc0NP",
+    "CREEM_PRODUCT_LARGE": "prod_5Smp1Pn9twKQWkeFH8z1de",
     "SUPPORT_EMAIL": "games@mail.codeinterview.dev"
   }
   // Secrets, set only with "npx wrangler pages secret put": CREEM_API_KEY, CREEM_WEBHOOK_SECRET
