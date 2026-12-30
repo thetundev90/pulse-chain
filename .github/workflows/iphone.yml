@@ -21,25 +21,28 @@ jobs:
     runs-on: macos-26
     environment: prod    # secrets can be saved here or for the whole repository
     timeout-minutes: 40
-    env:
-      HAS_KEY: ${{ (secrets.ASC_KEY_P8 || secrets.APPSTORE_P8) != '' }}
-      MODE: ${{ inputs.mode || 'testflight' }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - name: Test build only
-        if: env.HAS_KEY == 'false' || env.MODE == 'test'
-        run: tools/build-ios.sh test
-      - name: Build, sign and send to Apple
-        if: env.HAS_KEY == 'true' && env.MODE != 'test'
+      - name: Build, and send to Apple if the secrets are there
         env:
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 || secrets.APPSTORE_P8 }}
           APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID || secrets.APPSTORE_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPSTORE_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || secrets.APPLE_TEAM_ID }}
-        run: tools/build-ios.sh "$MODE"
+          MODE: ${{ inputs.mode || 'testflight' }}
+        run: |
+          missing=
+          for n in APP_STORE_CONNECT_PRIVATE_KEY APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_ISSUER_ID APPLE_TEAM_ID; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ] && [ "$MODE" != test ]; then
+            echo "::warning::Not sent to Apple, only a test build. Missing:$missing"
+            MODE=test
+          fi
+          tools/build-ios.sh "$MODE"
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: build-log, path: build/xcodebuild.log }
