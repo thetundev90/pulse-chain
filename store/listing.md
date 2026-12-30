@@ -6,6 +6,7 @@
 - **Keywords (100 bytes max):** puzzle,logic,brain,chain reaction,strategy,tap,fish,daily,offline,think,levels
 - **Copyright:** the year and the owner's name
 - **Support URL / Privacy Policy URL:** the published `privacy.html`
+- **Marketing URL:** the same website. AdMob looks for `app-ads.txt` at its root, such as `https://example.com/app-ads.txt`
 
 ## Description
 Every tap counts. Pop a puffer and its spines fly off, setting off whatever they hit. Your taps are limited, so the order matters. Find the right one and the whole reef clears.

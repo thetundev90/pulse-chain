@@ -77,6 +77,9 @@ const buyPack = p => App.buy(p);      // App.buy adds the credits itself, so not
 
 const Ads = (() => {
   const { AdMob } = App, C = CONFIG.app;
+  // Google's public test ads, used in every build except the public one.
+  const TEST = { banner: 'ca-app-pub-3940256099942544/2934735716', fullScreen: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' };
+  const unit = C.testAds ? TEST : C.adUnits;
   const opts = id => ({ adId: id, isTesting: C.testAds, npa: true });    // npa: non-personalised ads, so no tracking prompt is needed
   let ready = false, wanted = false, shown = false;
   const slot = document.getElementById('banner');
@@ -96,7 +99,7 @@ const Ads = (() => {
       AdMob.addListener('bannerAdLoaded', () => { slot.classList.remove('empty'); if (!wanted) AdMob.hideBanner().catch(() => {}); });
       AdMob.addListener('bannerAdFailedToLoad', () => { shown = false; slot.classList.add('empty'); });
       if (wanted) visible(true);
-      prepare('Interstitial', C.fullScreen); prepare('RewardVideoAd', C.rewarded);
+      prepare('Interstitial', unit.fullScreen); prepare('RewardVideoAd', unit.rewarded);
     } catch (e) { console.warn('Ads not ready', e); }
   }
   const prepared = {};
@@ -104,7 +107,7 @@ const Ads = (() => {
 
   function visible(on) {
     wanted = on; if (!ready) return;
-    if (on && !shown) { shown = true; AdMob.showBanner({ ...opts(C.banner), adSize: 'BANNER', position: 'BOTTOM_CENTER', margin: 10 }).catch(() => { shown = false; }); }
+    if (on && !shown) { shown = true; AdMob.showBanner({ ...opts(unit.banner), adSize: 'BANNER', position: 'BOTTOM_CENTER', margin: 10 }).catch(() => { shown = false; }); }
     else if (shown) (on ? AdMob.resumeBanner() : AdMob.hideBanner()).catch(() => {});
   }
 
@@ -129,7 +132,7 @@ const Ads = (() => {
   }
   return {
     start, visible, banner() {},
-    fullScreen: () => play('Interstitial', C.fullScreen, { closed: 'interstitialAdDismissed', failed: 'interstitialAdFailedToShow' }),
-    rewarded: () => play('RewardVideoAd', C.rewarded, { closed: 'onRewardedVideoAdDismissed', failed: 'onRewardedVideoAdFailedToShow', reward: 'onRewardedVideoAdReward' })
+    fullScreen: () => play('Interstitial', unit.fullScreen, { closed: 'interstitialAdDismissed', failed: 'interstitialAdFailedToShow' }),
+    rewarded: () => play('RewardVideoAd', unit.rewarded, { closed: 'onRewardedVideoAdDismissed', failed: 'onRewardedVideoAdFailedToShow', reward: 'onRewardedVideoAdReward' })
   };
 })();

@@ -9,12 +9,11 @@ const CONFIG = {
   },
   payments: { provider: 'demo' },// 'demo' takes no money. See buyPack() in money.js.
   app: {                         // iPhone app only
-    // These are Google's public test ad ids. They show test ads and earn nothing.
-    // Before the public release, put your own AdMob ids here, set testAds to false, and set GADApplicationIdentifier in ios/App/App/Info.plist.
-    testAds: true,
-    banner: 'ca-app-pub-3940256099942544/2934735716',
-    fullScreen: 'ca-app-pub-3940256099942544/4411468910',
-    rewarded: 'ca-app-pub-3940256099942544/1712485313',
+    // Your AdMob ad unit ids, from the AdMob app "Pulse Chain". Only the public App Store build uses them.
+    // Every other build shows Google's test ads, so your own taps can never count against your AdMob account.
+    // The AdMob app id (with a ~) goes in ios/App/App/Info.plist, under GADApplicationIdentifier.
+    adUnits: { banner: '', fullScreen: '', rewarded: '' },
+    testAds: true,               // tools/build-app.js sets this to false for the public build. Leave it as it is.
     productPrefix: 'com.samirovsky.pulsechain.', // in-app purchase ids: this plus starter, small, medium, large
     supportEmail: ''             // needed before the public release: shown in the privacy policy and used to report ads
   },

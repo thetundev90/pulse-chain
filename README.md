@@ -25,7 +25,7 @@ The Apple team id is set in `codemagic.yaml`.
 Never put the key file in the repository.
 
 ## Before the public App Store release
-- **Ads:** create the app and three ad units in AdMob, put the ids in `config.js` and `ios/App/App/Info.plist`, set `testAds: false`, and create the European consent message in AdMob.
+- **Ads:** in AdMob, add the iPhone app and create a banner, an interstitial and a rewarded ad unit. Put the three unit ids in `adUnits` in `config.js` and the app id in `ios/App/App/Info.plist`. Publish `store/app-ads.txt` at the root of the website named on the App Store page, and create the European consent message in AdMob under Privacy & messaging. Only the public build shows real ads; TestFlight always shows test ads.
 - **Purchases:** accept Apple's Paid Apps agreement (bank and tax details), then create the products `com.samirovsky.pulsechain.starter` (non-consumable) and `.small`, `.medium`, `.large` (consumable). Until then the shop shows Not available.
 - **Privacy:** set `supportEmail` in `config.js` and `SUPPORT_EMAIL` in `store/privacy.html`, publish that page at a web address, and fill in Apple's privacy answers, including what AdMob collects.
 - **Store page:** use the text in `store/listing.md` and the pictures in `store/screenshots`, then set age rating, and trader status if you sell in the EU.

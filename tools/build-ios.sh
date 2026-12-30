@@ -10,7 +10,7 @@ mode=${1:?test, testflight or public}
 case $mode in test|testflight|public) ;; *) echo "Unknown: $mode"; exit 1 ;; esac
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 team=
-if [ "$mode" = public ]; then node tools/check-release.js; fi
+if [ "$mode" = public ]; then node tools/check-release.js; export ADS=real; fi
 if [ "$mode" != test ]; then team=$(node tools/check-apple.js); fi
 
 npm ci --ignore-scripts

@@ -2,6 +2,11 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), at = (...p) => path.join(root, ...p);
 fs.rmSync(at('www'), { recursive: true, force: true }); fs.mkdirSync(at('www/fonts'), { recursive: true });
 for (const f of ['config.js', 'engine.js', 'levels.js', 'game.js', 'money-app.js', 'style.css']) fs.copyFileSync(at('site', f), at('www', f));
+if (process.env.ADS === 'real') {     // set by tools/build-ios.sh for the public build only
+  const f = at('www/config.js'), s = fs.readFileSync(f, 'utf8');
+  if (!s.includes('testAds: true')) throw new Error('config.js changed, cannot find testAds: true');
+  fs.writeFileSync(f, s.replace('testAds: true', 'testAds: false'));
+}
 fs.copyFileSync(at('node_modules/@capacitor/core/dist/capacitor.js'), at('www/capacitor.js'));
 let css = '';
 for (const [name, family, weights] of [['grandstander', 'Grandstander', [700, 900]], ['figtree', 'Figtree', [500, 700]]]) for (const w of weights) {
