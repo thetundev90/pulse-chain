@@ -8,6 +8,8 @@ definitions:
   environment: &environment
     node: 22
     xcode: 26.6
+    vars:
+      APPLE_TEAM_ID: WD3VV9RBV9
 
 workflows:
   test-build:

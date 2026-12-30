@@ -20,7 +20,7 @@ A phone puzzle game. The same code runs in the browser (`site/index.html`) and a
 4. In Codemagic, add this repository, then connect Developer Portal under Team integrations. Name the key `apple-key` and enter its issuer id, key id and file.
 5. Start `1. Test build`. When it passes, start `2. Send to TestFlight`.
 
-If Apple says the team id is wrong, set `APPLE_TEAM_ID` as an environment variable in Codemagic.
+The Apple team id is set in `codemagic.yaml`.
 
 Never put the key file in the repository.
 
