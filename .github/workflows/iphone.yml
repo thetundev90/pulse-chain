@@ -36,6 +36,7 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           for n in KEY KEY_ID ISSUER TEAM; do [ -n "${!n}" ] || { echo "::error::Missing repository secret for $n"; exit 1; }; done
+          node tools/check-apple.js
       - name: Build
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
