@@ -1,0 +1,16 @@
+{
+  // Runs on Cloudflare's free plan. The steps to go live are in README.md.
+  "name": "pulse-chain-shop",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "public", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "pulse-chain-shop", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "vars": {
+    "CREEM_API": "https://test-api.creem.io",    // no real money. The live address is https://api.creem.io
+    "CREEM_PRODUCT_MEDIUM": "",
+    "CREEM_PRODUCT_LARGE": "",
+    "SUPPORT_EMAIL": "games@mail.codeinterview.dev"
+  }
+  // Secrets, set only with "npx wrangler secret put": CREEM_API_KEY, CREEM_WEBHOOK_SECRET
+}

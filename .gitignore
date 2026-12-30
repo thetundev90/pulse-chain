@@ -5,3 +5,5 @@ www/
 *.p12
 *.mobileprovision
 build
+.wrangler/
+.dev.vars*

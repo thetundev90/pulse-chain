@@ -53,7 +53,7 @@ const App = window.App = (() => {
   }
 
   function privacy() {
-    sheet(`<h2>Privacy policy</h2><div class="prose"><p>Your progress, credits and settings are stored on this iPhone. We have no accounts and no server, and we do not collect your name, contacts or location.</p>
+    sheet(`<h2>Privacy policy</h2><div class="prose"><p>Your progress, credits and settings are stored on this iPhone. ${WebShop.on ? 'If you open Player ID in the shop, the game sends a random code to our server to look up credits bought on our website. The code says nothing about who you are.' : 'We have no accounts and no server.'} We do not collect your name, contacts or location.</p>
       <p>Ads come from Google AdMob. To show and measure ads and prevent fraud, Google may process device information, IP address and how you interact with ads. We ask Google for non-personalised ads and do not ask to track you across other apps. Where the law requires it, you are asked for consent first, and you can change your answer under Ad privacy choices in the shop.</p>
       <p>Purchases are handled by Apple. We receive confirmation of what was bought, never your payment details.</p>
       <p>Deleting the app deletes everything stored on this iPhone.</p>${C.supportEmail ? `<p>Questions: ${C.supportEmail}</p>` : ''}</div>`, [['Close', () => {}, 'big']]);
