@@ -1,6 +1,7 @@
 # Builds the iPhone app on GitHub's Macs, which are free for public repositories. The steps are in tools/build-ios.sh.
 # Each push to main goes to TestFlight once the Apple key is saved; until then it is only a test build.
 # Secrets: ASC_KEY_P8 (text of the key file), ASC_KEY_ID, ASC_ISSUER_ID. Variable: APPLE_TEAM_ID.
+# The names used by Daily Deen work too: APPSTORE_P8, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID and the secret APPLE_TEAM_ID.
 name: iPhone app
 on:
   push:
@@ -20,7 +21,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     env:
-      HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' }}
+      HAS_KEY: ${{ (secrets.ASC_KEY_P8 || secrets.APPSTORE_P8) != '' }}
       MODE: ${{ inputs.mode || 'testflight' }}
     steps:
       - uses: actions/checkout@v7
@@ -33,10 +34,10 @@ jobs:
       - name: Build, sign and send to Apple
         if: env.HAS_KEY == 'true' && env.MODE != 'test'
         env:
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
-          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 || secrets.APPSTORE_P8 }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID || secrets.APPSTORE_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPSTORE_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || secrets.APPLE_TEAM_ID }}
         run: tools/build-ios.sh "$MODE"
       - uses: actions/upload-artifact@v7
         if: failure()
