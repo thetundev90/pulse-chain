@@ -4,7 +4,8 @@ The **App Store page** workflow on GitHub reads this file and `app-store.json`, 
 
 - **Name (30 max):** Pulse Chain
 - **Subtitle (30 max):** Set off the perfect chain
-- **Category:** Games, Puzzle
+- **Category:** Games, Puzzle and Casual
+- **Promotional text (170 max):** Play the new daily board: three tries, no boosters, and a fresh puzzle every day. Can you clear the whole reef in the fewest taps?
 - **Keywords (100 bytes max):** puzzle,logic,brain,chain reaction,strategy,tap,fish,daily,offline,think,levels
 - **Copyright:** the year and the owner's name, in `app-store.json`
 - **Support URL / Privacy Policy URL:** in `app-store.json`
@@ -20,6 +21,9 @@ Every tap counts. Pop a puffer and its spines fly off, setting off whatever they
 - Hints, undo and boosters for when you are stuck
 
 Free to play, with ads and optional purchases. You earn credits as you play, and credits unlock expert levels, boosters and themes. The Starter pack also removes full-screen ads.
+
+## TestFlight description
+Tap numbered pufferfish until they burst and their spines set off a chain. Please try a few levels, the daily board, Rush and the shop. Ads are Google's test ads, and purchases in TestFlight are free.
 
 ## Notes for App Review
 No account is needed. Purchases are under Shop on the home screen, and Restore purchases is at the bottom of the shop. Rewarded videos are optional and give a hint or a second chance. Progress is stored on the device.

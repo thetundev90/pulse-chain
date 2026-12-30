@@ -18,7 +18,10 @@ async function inspect() {
   await show('app', async () => { const l = brief(await get(`/v1/apps?limit=200&filter[bundleId]=${appId}`)); app = l.find(a => a.bundleId === appId); return l; });
   if (!app) return;
   await show('builds', async () => brief(await get(`/v1/builds?filter[app]=${app.id}&limit=5`)));
-  await show('versions', async () => brief(await get(`/v1/apps/${app.id}/appStoreVersions`)));
+  const versions = brief(await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`));
+  await show('iPhone version', async () => versions);
+  await show('store text', async () => brief(await get(`/v1/appStoreVersions/${versions[0].id}/appStoreVersionLocalizations`)));
+  await show('review details', async () => { const d = brief(await get(`/v1/appStoreVersions/${versions[0].id}/appStoreReviewDetail`))[0]; return { notes: d.notes, contact: ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].map(k => `${k} ${d[k] ? 'is set' : 'is missing'}`) }; });
   await show('purchases', async () => brief(await get(`/v1/apps/${app.id}/inAppPurchasesV2`)));
   const infos = brief(await get(`/v1/apps/${app.id}/appInfos`));
   await show('app info', async () => infos);
@@ -59,7 +62,7 @@ async function fill() {
 
   await step('content rights', () => patch('apps', app.id, { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' }).then(() => ''));
   const info = (await get(`/v1/apps/${app.id}/appInfos`)).data[0];
-  await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', 'GAMES_PUZZLE') }).then(() => ''));
+  await step('category', () => patch('appInfos', info.id, undefined, { primaryCategory: ref('appCategories', 'GAMES'), primarySubcategoryOne: ref('appCategories', 'GAMES_PUZZLE'), primarySubcategoryTwo: ref('appCategories', 'GAMES_CASUAL') }).then(() => ''));
   await step('subtitle and privacy link', async () => {
     const l = (await get(`/v1/appInfos/${info.id}/appInfoLocalizations`)).data[0];
     await patch('appInfoLocalizations', l.id, { subtitle: line('Subtitle'), privacyPolicyUrl: c.privacyUrl });
@@ -67,7 +70,8 @@ async function fill() {
   if (!c.ageRatingConfirmed) console.log('SKIP  age rating: not confirmed yet, see ageRatingConfirmed in store/app-store.json');
   else await step('age rating', async () => { const a = (await get(`/v1/appInfos/${info.id}/ageRatingDeclaration`)).data; await patch('ageRatingDeclarations', a.id, c.ageRating); });
 
-  let v = (await get(`/v1/apps/${app.id}/appStoreVersions`)).data[0];
+  // The app record can hold a Mac version too, so ask for the iPhone one.
+  let v = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).data[0];
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
   // MANUAL: once Apple approves the app, it waits until you press Release.
   await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL', ...(c.copyright && { copyright: c.copyright }) }).then(() => ''));
@@ -77,7 +81,7 @@ async function fill() {
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: ref('appStoreVersions', v.id) } } });
   });
   const text = (await get(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data[0];
-  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
+  await step('description and keywords', () => patch('appStoreVersionLocalizations', text.id, { description: part('Description'), keywords: line('Keywords'), promotionalText: line('Promotional text'), supportUrl: c.supportUrl, marketingUrl: c.marketingUrl }).then(() => ''));
   for (const [dir, screenshotDisplayType] of [['6.9-inch', 'APP_IPHONE_67'], ['6.3-inch', 'APP_IPHONE_61']]) await step(dir + ' screenshots', async () => {
     let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === screenshotDisplayType);
     if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } })).data;
@@ -85,7 +89,7 @@ async function fill() {
     for (const f of fs.readdirSync(from).sort()) if (!have.includes(f)) await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f));
   });
 
-  const lands = (await get('/v1/territories?limit=200')).data.map(t => t.id).filter(t => !c.skipCountries.includes(t));
+  const all = (await get('/v1/territories?limit=200')).data.map(t => t.id), lands = all.filter(t => !c.skipCountries.includes(t));
   // Prices are set in US dollars; Apple works out the other currencies.
   const schedule = (type, owner, ownerRef, priceType, pointName, pointType, point) => api('POST', '/v1/' + type, {
     data: { type, relationships: { [owner]: ownerRef, baseTerritory: ref('territories', 'USA'), manualPrices: { data: [{ type: priceType, id: '${price}' }] } } },
@@ -94,10 +98,16 @@ async function fill() {
     const points = (await get(`/v1/apps/${app.id}/appPricePoints?filter[territory]=USA&limit=200`)).data, free = points.find(p => Number(p.attributes.customerPrice) === 0);
     await schedule('appPriceSchedules', 'app', ref('apps', app.id), 'appPrices', 'appPricePoint', 'appPricePoints', free.id);
   });
+  await step('TestFlight text', async () => {
+    const attributes = { description: part('TestFlight description'), marketingUrl: c.marketingUrl, privacyPolicyUrl: c.privacyUrl }, l = (await get(`/v1/apps/${app.id}/betaAppLocalizations`)).data.find(x => x.attributes.locale === 'en-US');
+    if (l) await patch('betaAppLocalizations', l.id, attributes);
+    else await api('POST', '/v1/betaAppLocalizations', { data: { type: 'betaAppLocalizations', attributes: { locale: 'en-US', ...attributes }, relationships: rel } });
+  });
+  // Apple wants every country listed, also the ones where the app is not offered.
   await step('countries', async () => {
     if (await orNull(`/v1/apps/${app.id}/appAvailabilityV2`)) return ' (already set, left as they are)';
-    await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { ...rel, territoryAvailabilities: { data: lands.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}` })) } } },
-      included: lands.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}`, attributes: { available: true }, relationships: { territory: ref('territories', t) } })) });
+    await api('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { ...rel, territoryAvailabilities: { data: all.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}` })) } } },
+      included: all.map(t => ({ type: 'territoryAvailabilities', id: `\${${t}}`, attributes: { available: lands.includes(t) }, relationships: { territory: ref('territories', t) } })) });
     return `: ${lands.length}, without ${c.skipCountries.join(' and ')}`;
   });
 

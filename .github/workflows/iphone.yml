@@ -18,7 +18,7 @@ permissions:
 concurrency: iphone
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel  # the arm64 Macs were often not available
     environment: prod    # secrets can be saved here or for the whole repository
     timeout-minutes: 40
     steps:

@@ -4,10 +4,10 @@
   "marketingUrl": "https://thetundev90.github.io/",
   "copyright": "",
   "skipCountries": ["CHN", "VNM"],
-  "ageRatingConfirmed": false,
+  "ageRatingConfirmed": true,
   "ageRating": {
     "advertising": true, "gambling": false, "lootBox": false, "unrestrictedWebAccess": false, "userGeneratedContent": false,
-    "messagingAndChat": false, "socialMedia": false, "healthOrWellnessTopics": false, "parentalControls": false, "ageAssurance": false,
+    "messagingAndChat": false, "sharedLocation": false, "datingAndRelationships": false, "socialMediaAgeRestricted": false, "socialMedia": false, "healthOrWellnessTopics": false, "parentalControls": false, "ageAssurance": false,
     "violenceCartoonOrFantasy": "INFREQUENT", "violenceRealistic": "NONE", "violenceRealisticProlongedGraphicOrSadistic": "NONE",
     "gunsOrOtherWeapons": "NONE", "horrorOrFearThemes": "NONE", "matureOrSuggestiveThemes": "NONE", "sexualContentOrNudity": "NONE",
     "sexualContentGraphicAndNudity": "NONE", "profanityOrCrudeHumor": "NONE", "alcoholTobaccoOrDrugUseOrReferences": "NONE",
