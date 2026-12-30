@@ -1,0 +1,20 @@
+{
+  "website": "",
+  "copyright": "",
+  "skipCountries": ["CHN", "VNM"],
+  "ageRating": {
+    "advertising": true, "gambling": false, "lootBox": false, "unrestrictedWebAccess": false, "userGeneratedContent": false,
+    "messagingAndChat": false, "socialMedia": false, "healthOrWellnessTopics": false, "parentalControls": false, "ageAssurance": false,
+    "violenceCartoonOrFantasy": "INFREQUENT", "violenceRealistic": "NONE", "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "gunsOrOtherWeapons": "NONE", "horrorOrFearThemes": "NONE", "matureOrSuggestiveThemes": "NONE", "sexualContentOrNudity": "NONE",
+    "sexualContentGraphicAndNudity": "NONE", "profanityOrCrudeHumor": "NONE", "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "medicalOrTreatmentInformation": "NONE", "gamblingSimulated": "NONE", "contests": "NONE"
+  },
+  "purchases": [
+    { "id": "starter", "type": "NON_CONSUMABLE", "price": "2.99", "name": "Starter pack", "text": "300 credits and no full-screen ads" },
+    { "id": "small", "type": "CONSUMABLE", "price": "0.99", "name": "100 credits", "text": "For hints, boosters, levels and themes" },
+    { "id": "medium", "type": "CONSUMABLE", "price": "4.99", "name": "600 credits", "text": "For hints, boosters, levels and themes" },
+    { "id": "large", "type": "CONSUMABLE", "price": "9.99", "name": "1500 credits", "text": "For hints, boosters, levels and themes" }
+  ],
+  "purchaseNote": "Open Shop on the home screen. Credits unlock expert levels, hints, boosters and themes. Restore purchases is at the bottom of the shop."
+}

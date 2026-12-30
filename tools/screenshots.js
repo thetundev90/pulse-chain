@@ -1,7 +1,8 @@
 // Takes the App Store pictures from the real game, without ads. Run after: npm run build. node tools/screenshots.js
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const mock = `const no = async () => { throw new Error('off'); };
-window.capacitorExports = { registerPlugin: n => n === 'Preferences' ? { async get() { return { value: null }; }, async set() {} } : new Proxy({}, { get: () => no }) };`;
+window.capacitorExports = { registerPlugin: n => n === 'Preferences' ? { async get() { return { value: null }; }, async set() {} }
+  : n === 'NativePurchases' ? { async configure() {}, async addListener() {}, async getUnfinishedTransactions() { return { transactions: [] }; }, async getProducts() { return { products: CONFIG.packs.map(p => ({ identifier: CONFIG.app.productPrefix + p.id, priceString: p.priceText })) }; } } : new Proxy({}, { get: () => no }) };`;
 (async () => {
   const b = await chromium.launch();
   for (const [name, width, height] of [['6.3-inch', 402, 874], ['6.9-inch', 440, 956]]) {
@@ -16,6 +17,7 @@ window.capacitorExports = { registerPlugin: n => n === 'Preferences' ? { async g
     await p.evaluate(() => document.querySelector('#back').click()); 
     if (await p.locator('#goLevels').count()) { await p.tap('#goLevels'); await p.waitForTimeout(400); await shot('3-levels'); await p.evaluate(() => { const x = [...document.querySelectorAll('#back,[data-home],.back')].find(e => e.offsetParent); x && x.click(); }); }
     await p.evaluate(() => $('goRush').click()); await p.waitForTimeout(900); await shot('4-rush');
+    if (name === '6.9-inch') { await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => $('goShop').click()); await p.waitForTimeout(400); await p.screenshot({ path: path.join(__dirname, '../store/shop.png') }); } // for Apple's review of the purchases
   }
   await b.close();
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

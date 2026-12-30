@@ -1,11 +1,13 @@
-# App Store page (draft)
+# App Store page
+
+The **App Store page** workflow on GitHub reads this file and `app-store.json`, and fills in App Store Connect. It never submits the app.
 
 - **Name (30 max):** Pulse Chain
 - **Subtitle (30 max):** Set off the perfect chain
 - **Category:** Games, Puzzle
 - **Keywords (100 bytes max):** puzzle,logic,brain,chain reaction,strategy,tap,fish,daily,offline,think,levels
-- **Copyright:** the year and the owner's name
-- **Support URL / Privacy Policy URL:** the published `privacy.html`
+- **Copyright:** the year and the owner's name, in `app-store.json`
+- **Support URL / Privacy Policy URL:** `website` in `app-store.json`, once `privacy.html` is online
 - **Marketing URL:** the same website. AdMob looks for `app-ads.txt` at its root, such as `https://example.com/app-ads.txt`
 
 ## Description
@@ -21,3 +23,15 @@ Free to play, with ads and optional purchases. You earn credits as you play, and
 
 ## Notes for App Review
 No account is needed. Purchases are under Shop on the home screen, and Restore purchases is at the bottom of the shop. Rewarded videos are optional and give a hint or a second chance. Progress is stored on the device.
+
+## Age rating
+The answers are in `app-store.json`. Pufferfish burst and their spines fly, so cartoon violence is "infrequent". Everything else is "none" or "no", except advertising.
+
+## App privacy answers
+Apple has no API for these, so they are entered by hand in App Store Connect, under App Privacy. The game itself collects nothing. These come from [Google's list for AdMob](https://developers.google.com/admob/ios/privacy/data-disclosure).
+
+- **Do you collect data?** Yes
+- **Data types:** Coarse Location, Device ID, Product Interaction, Advertising Data, Crash Data, Performance Data
+- **Used for:** Third-Party Advertising and Analytics, for each of them
+- **Linked to the user:** Crash Data no, the others yes
+- **Used to track the user:** No. Ads are non-personalised and the app never asks for tracking permission.
