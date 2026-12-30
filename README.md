@@ -12,26 +12,24 @@ A phone puzzle game. The same code runs in the browser (`site/index.html`) and a
 - `tools/test.js`: plays the game in a phone-sized browser (needs Playwright)
 
 ## Send the iPhone app to TestFlight
-The build runs on a GitHub Mac, so you don't need one.
+[Codemagic](https://codemagic.io) builds the app on its Macs, so you don't need one. `codemagic.yaml` has three workflows, which all run `tools/build-ios.sh`.
 
 1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register an App ID with the bundle id `com.samirovsky.pulsechain`.
 2. In [App Store Connect](https://appstoreconnect.apple.com/apps), add a new iOS app with that bundle id. Pick a name (it must be unique on the App Store) and any SKU, such as `pulsechain`.
 3. In [Users and Access, Integrations](https://appstoreconnect.apple.com/access/integrations/api), create a team key with Admin access. Apple requires Admin for signing without a Mac. The key file downloads only once.
-4. In this repository's Settings, Secrets and variables, Actions, add:
-   - `ASC_KEY_P8`: the full text of the key file
-   - `ASC_KEY_ID`: the key id
-   - `ASC_ISSUER_ID`: the issuer id shown above the keys
-   - `APPLE_TEAM_ID`: the team id from your [membership page](https://developer.apple.com/account#MembershipDetailsCard)
-5. In Actions, open iPhone app, press Run workflow and tick Send to TestFlight.
+4. In Codemagic, add this repository, then connect Developer Portal under Team integrations. Name the key `apple-key` and enter its issuer id, key id and file.
+5. Start `1. Test build`. When it passes, start `2. Send to TestFlight`.
 
-Never put the key file in the repository or in a chat. After TestFlight works, you can revoke it and make a new one at any time.
+If Apple says the team id is wrong, set `APPLE_TEAM_ID` as an environment variable in Codemagic.
+
+Never put the key file in the repository.
 
 ## Before the public App Store release
 - **Ads:** create the app and three ad units in AdMob, put the ids in `config.js` and `ios/App/App/Info.plist`, set `testAds: false`, and create the European consent message in AdMob.
 - **Purchases:** accept Apple's Paid Apps agreement (bank and tax details), then create the products `com.samirovsky.pulsechain.starter` (non-consumable) and `.small`, `.medium`, `.large` (consumable). Until then the shop shows Not available.
 - **Privacy:** set `supportEmail` in `config.js` and `SUPPORT_EMAIL` in `store/privacy.html`, publish that page at a web address, and fill in Apple's privacy answers, including what AdMob collects.
 - **Store page:** use the text in `store/listing.md` and the pictures in `store/screenshots`, then set age rating, and trader status if you sell in the EU.
-- **Upload:** run the build with both boxes ticked. `tools/check-release.js` stops it if test ads or contact details are left.
+- **Upload:** start `3. Send the public version to Apple`. `tools/check-release.js` stops it if test ads or contact details are left.
 
 `@capacitor-community/admob` is held at 8.3.0 on purpose: later versions add a library that uses a private Apple API by default, which Apple can reject.
 
