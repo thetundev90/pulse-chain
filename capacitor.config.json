@@ -1,0 +1,1 @@
+{ "appId": "com.samirovsky.pulsechain", "appName": "Pulse Chain", "webDir": "www", "backgroundColor": "#10b3b8", "ios": { "contentInset": "never", "scrollEnabled": false } }

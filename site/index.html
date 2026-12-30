@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse Chain</title>
+<meta name="claude:search" content="Pulse Chain is a mobile puzzle game set in a bright lagoon. The player taps numbered pufferfish until they burst, and their spines fly out and set off chain reactions. It has 60 puzzle levels, a daily board, a fast Rush mode, credits, a shop, colour themes and placeholder ads. Similar to a chain reaction or brain teaser game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Grandstander:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header id="bar">
+    <button id="back" class="round" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="barTitle"></h2>
+    <button id="sound" class="round" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16 9c2 2 2 4 0 6"/><path class="off" d="M16 9l5 6m0-6l-5 6"/></svg></button>
+    <button id="wallet" aria-label="Open the shop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l1.9 4.1 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z"/></svg><b id="credits">0</b></button>
+  </header>
+
+  <section id="home">
+    <h1>Pulse Chain</h1>
+    <div id="hero" aria-hidden="true"></div>
+    <nav>
+      <button id="goPlay" class="big"></button>
+      <button id="goDaily"></button>
+      <button id="goRush"></button>
+      <button id="goLevels" class="quiet">All levels</button>
+      <button id="goShop" class="quiet">Shop</button>
+    </nav>
+  </section>
+
+  <section id="levels" hidden><div id="levelList"></div></section>
+  <section id="shop" hidden><div id="shopList"></div></section>
+
+  <section id="game" hidden>
+    <div id="stats"></div>
+    <p id="tip" role="status"></p>
+    <div id="pool"><div id="board"></div><canvas id="fx"></canvas><div id="chain" aria-hidden="true"></div></div>
+    <div id="tools"></div>
+  </section>
+
+  <aside id="banner"><small>Advertisement</small><div id="bannerSlot"></div></aside>
+</main>
+
+<div id="toast" role="status"></div>
+<dialog id="sheet"></dialog>
+<dialog id="payDialog"><h2>Test purchase</h2><p id="payText"></p><button id="payYes" class="big">Buy</button><button id="payNo" class="quiet">Cancel</button></dialog>
+<dialog id="adDialog"><small>Advertisement</small><p id="adKind"></p><button id="adClose">Close</button></dialog>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+<script src="money.js"></script>
+<script>boot();</script>
+</body>
+</html>
