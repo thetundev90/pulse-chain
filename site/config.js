@@ -12,7 +12,7 @@ const CONFIG = {
     // Your AdMob ad unit ids, from the AdMob app "Pulse Chain". Only the public App Store build uses them.
     // Every other build shows Google's test ads, so your own taps can never count against your AdMob account.
     // The AdMob app id (with a ~) goes in ios/App/App/Info.plist, under GADApplicationIdentifier.
-    adUnits: { banner: '', fullScreen: '', rewarded: '' },
+    adUnits: { banner: 'ca-app-pub-5159074935268135/1018172695', fullScreen: 'ca-app-pub-5159074935268135/1672778814', rewarded: 'ca-app-pub-5159074935268135/6733533808' },
     testAds: true,               // tools/build-app.js sets this to false for the public build. Leave it as it is.
     productPrefix: 'com.samirovsky.pulsechain.', // in-app purchase ids: this plus starter, small, medium, large
     supportEmail: ''             // needed before the public release: shown in the privacy policy and used to report ads
