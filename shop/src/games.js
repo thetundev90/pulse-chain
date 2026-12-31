@@ -45,6 +45,7 @@ export const GAMES = {
     code: 4, name: 'Maze Mind', color: '#8fcf9f', repo: 'maze-mind', commit: '9390f169cee49c2ead043bce734b7b2bdba34c41',
     about: 'Maze Mind is a maze chase game. The hounds learn how you turn, so build a habit, then break it.',
     uses: 'An extra life starts the same night again and keeps your score, once per run.',
+    css: '@media (min-width:700px) and (min-height:521px) and (orientation:landscape){.copy{width:40%;background:#0d4035;border-radius:26px;margin:auto 6% auto auto}}',   // on a computer, the title beside the drawing instead of on it
     help: { one: 'extra life', many: 'extra lives', start: 3 },
     items: [
       { id: 'plus', name: 'Maze Mind Plus', price: '$3.99', plus: true, note: 'One time. A free extra life every run.' },
