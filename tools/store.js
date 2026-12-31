@@ -1,10 +1,10 @@
-// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill
-// It never submits the app for review. Apple has no API for creating the app record, the privacy answers or the agreements.
+// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill | testers | attach BUILD | submit BUILD
+// Only submit sends the app to review. Apple has no API for creating the app record, the privacy answers or the agreements.
 const { token } = require('./check-apple.js'), { appId } = require('../capacitor.config.json');
 async function api(method, path, body) {
   const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { authorization: 'Bearer ' + token(process.env), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   const t = await r.text(), j = t ? JSON.parse(t) : {};
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}`).join(' | ')}`);
+  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(j.errors || []).concat(...(j.errors || []).map(e => Object.values(e.meta?.associatedErrors || {}).flat())).map(e => `${e.title}: ${e.detail} ${e.source?.pointer || ''}`).join(' | ')}`);
   return j;
 }
 const get = p => api('GET', p);
@@ -43,6 +43,7 @@ async function register() {
 }
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '..');
 const ref = (type, id) => ({ data: { type, id } });
+const md5 = b => crypto.createHash('md5').update(b).digest('hex');
 const orNull = p => get(p).catch(e => { if (/: 404 /.test(e.message)) return null; throw e; });
 
 // Reserve a place, send the bytes, then confirm with a checksum: Apple's way for every picture.
@@ -53,7 +54,7 @@ async function upload(type, relationships, file, extra, checksum = true) {
     const r = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: bytes.subarray(o.offset, o.offset + o.length) });
     if (!r.ok) throw new Error('Sending ' + path.basename(file) + ': ' + r.status);
   }
-  await api('PATCH', `/v1/${type}/${data.id}`, { data: { type, id: data.id, attributes: { uploaded: true, ...(checksum && { sourceFileChecksum: crypto.createHash('md5').update(bytes).digest('hex') }) } } });
+  await api('PATCH', `/v1/${type}/${data.id}`, { data: { type, id: data.id, attributes: { uploaded: true, ...(checksum && { sourceFileChecksum: md5(bytes) }) } } });
   return data.id;
 }
 
@@ -93,11 +94,14 @@ async function fill() {
   for (const [dir, screenshotDisplayType] of [['6.9-inch', 'APP_IPHONE_67'], ['6.3-inch', 'APP_IPHONE_61']]) await step(dir + ' screenshots', async () => {
     let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === screenshotDisplayType);
     if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } })).data;
-    const old = (await get(`/v1/appScreenshotSets/${set.id}/appScreenshots`)).data, have = old.map(s => s.attributes.fileName), from = path.join(root, 'store/screenshots', dir), want = fs.readdirSync(from).sort();
-    for (const f of want) if (!have.includes(f)) await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f));
+    const old = (await get(`/v1/appScreenshotSets/${set.id}/appScreenshots`)).data, from = path.join(root, 'store/screenshots', dir), want = fs.readdirSync(from).sort(), ids = [];
+    // Compare the content too: a new picture can have the name of an old one.
+    const same = (s, f) => s.attributes.fileName === f && s.attributes.sourceFileChecksum === md5(fs.readFileSync(path.join(from, f)));
+    for (const f of want) ids.push(old.find(s => same(s, f))?.id || await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f)));
     // Old ones go last, so the page is never empty.
-    const gone = old.filter(s => !want.includes(s.attributes.fileName));
+    const gone = old.filter(s => !ids.includes(s.id));
     for (const s of gone) await api('DELETE', '/v1/appScreenshots/' + s.id);
+    await api('PATCH', `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map(id => ({ type: 'appScreenshots', id })) });
     return `: ${want.length} there, ${gone.length} old ones removed`;
   });
   await step('preview video', async () => {
@@ -179,6 +183,38 @@ async function testers() {
   const builds = (await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3&include=buildBetaDetail`));
   for (const b of builds.data) console.log('Build', b.attributes.version, b.attributes.processingState, (builds.included || []).find(d => d.id === b.relationships.buildBetaDetail?.data?.id)?.attributes.internalBuildState || '');
 }
-const jobs = { inspect, register, fill, testers };
+// Puts one named build on the iPhone version. The build is always named, because a newer one can hold unfinished work.
+async function attach(number) {
+  if (!/^\d{12}$/.test(number || '')) throw new Error('Give the build number, such as 202612310310.');
+  const app = (await get(`/v1/apps?limit=200&filter[bundleId]=${appId}`)).data.find(a => a.attributes.bundleId === appId);
+  const v = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).data[0];
+  const b = (await get(`/v1/builds?filter[app]=${app.id}&filter[version]=${number}`)).data[0];
+  if (b?.attributes.processingState !== 'VALID') throw new Error(`Build ${number}: ${b ? b.attributes.processingState : 'not found'}`);
+  await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
+  console.log(`Build ${number} is on version ${v.attributes.versionString}, which is ${v.attributes.appStoreState || v.attributes.appVersionState}.`);
+  return { app, v };
+}
+// Sends the version with its purchases to Apple's review. Stops before sending if Apple refuses any part.
+async function submit(number) {
+  const { app, v } = await attach(number), open = (await get(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`)).data;
+  const busy = open.find(s => ['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(s.attributes.state));
+  if (busy) return console.log('Already with Apple: ' + busy.attributes.state);
+  const s = open.find(s => s.attributes.state === 'READY_FOR_REVIEW') || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: ref('apps', app.id) } } })).data;
+  const parts = [['the app', 'appStoreVersion', 'appStoreVersions', v.id]];
+  for (const i of (await get(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)).data) {
+    const w = (await get(`/v2/inAppPurchases/${i.id}/versions`)).data[0];
+    parts.push([i.attributes.productId, 'inAppPurchaseVersion', 'inAppPurchaseVersions', w.id]);
+  }
+  const items = (await get(`/v1/reviewSubmissions/${s.id}/items?limit=50&include=appStoreVersion,inAppPurchaseVersion`)).data; let bad = 0;
+  for (const [name, key, type, id] of parts) {
+    if (items.some(x => x.relationships?.[key]?.data?.id === id)) { console.log('OK    ' + name + ' (already in)'); continue; }
+    await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: ref('reviewSubmissions', s.id), [key]: ref(type, id) } } })
+      .then(() => console.log('OK    ' + name), e => { bad++; console.log(`::error::${name}: ${e.message}`); });
+  }
+  if (bad) throw new Error('Not sent to review, see above.');
+  const done = (await api('PATCH', '/v1/reviewSubmissions/' + s.id, { data: { type: 'reviewSubmissions', id: s.id, attributes: { submitted: true } } })).data;
+  console.log('Sent to review: ' + done.attributes.state);
+}
+const jobs = { inspect, register, fill, testers, attach, submit };
 if (!Object.hasOwn(jobs, process.argv[2])) { console.error('Use one of: ' + Object.keys(jobs).join(', ')); process.exit(1); }
-jobs[process.argv[2]]().catch(e => { console.log('::error::' + e.message); process.exit(1); });
+jobs[process.argv[2]](process.argv[3]).catch(e => { console.log('::error::' + e.message); process.exit(1); });
