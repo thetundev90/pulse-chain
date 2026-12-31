@@ -1,4 +1,4 @@
-// Takes the App Store pictures from the real game, without ads. Run after: npm run build. node tools/screenshots.js
+// Takes plain pictures of the real game, without ads (the first set, kept to go back to). Run after: npm run build. node tools/screenshots.js
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const mock = `const no = async () => { throw new Error('off'); };
 window.capacitorExports = { registerPlugin: n => n === 'Preferences' ? { async get() { return { value: null }; }, async set() {} }
@@ -6,7 +6,7 @@ window.capacitorExports = { registerPlugin: n => n === 'Preferences' ? { async g
 (async () => {
   const b = await chromium.launch();
   for (const [name, width, height] of [['6.3-inch', 402, 874], ['6.9-inch', 440, 956]]) {
-    const dir = path.join(__dirname, '../store/screenshots', name); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(__dirname, '../store/screenshots-first-set', name); fs.mkdirSync(dir, { recursive: true });
     const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage(); p.setDefaultTimeout(5000);
     await p.route('**/capacitor.js', r => r.fulfill({ contentType: 'text/javascript', body: mock }));
     await p.goto('file://' + path.join(__dirname, '../www/index.html')); await p.waitForTimeout(600);
