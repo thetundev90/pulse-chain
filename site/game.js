@@ -126,13 +126,13 @@ function drawLevels() {
 }
 const SKINS = [['reef', 'Lagoon', '#10b3b8', '#ff6f5e'], ['sunset', 'Sunset', '#ff8a5c', '#7d2358'], ['night', 'Night dive', '#3440a8', '#ffd548'], ['arctic', 'Arctic', '#7fd3f7', '#ff7a9c']];
 function drawShop() {
-  const packs = CONFIG.packs.filter(p => !(p.once && S.bought.includes(p.id)));
+  const packs = CONFIG.packs.filter(p => !p.hide && !(p.once && S.bought.includes(p.id)));
   $('shopList').innerHTML = `<h3>Credits</h3>${packs.map(p => `<div class="row ${p.once ? 'first' : ''}"><div><b>${p.name ? p.name + ', ' : ''}${p.credits} credits</b>${p.note ? `<span>${p.note}</span>` : ''}</div><button data-pack="${p.id}" ${p.off ? 'disabled' : ''}>${p.off ? 'Not available' : p.priceText}</button></div>`).join('')}
   <h3>Abilities</h3>
   <div class="row"><div><b>Chain sight</b><span>Before you tap, see every piece a burst would set off.</span></div><button data-buy="look" ${S.look ? 'disabled' : ''}>${S.look ? 'Yours' : COST.look + ' credits'}</button></div>
   <div class="row"><div><b>Expert reef</b><span>${LEVELS.length - FREE_LEVELS} harder levels on bigger boards.</span></div><button data-buy="expert" ${S.expert ? 'disabled' : ''}>${S.expert ? 'Yours' : COST.expert + ' credits'}</button></div>
   <h3>Themes</h3>${SKINS.map(([id, name, a, b]) => `<div class="row"><i style="--a:${a};--b:${b}"></i><div><b>${name}</b></div><button data-skin="${id}" ${S.skin === id ? 'disabled' : ''}>${S.skin === id ? 'In use' : S.skins.includes(id) ? 'Use' : COST.theme + ' credits'}</button></div>`).join('')}
-  <p class="note">You also earn credits by playing: up to ${EARN.firstClear + EARN.threeStars} for each new level, ${EARN.daily} for the daily board and up to ${EARN.rushMax} for a Rush round.</p>${window.App ? App.links.map(([name], i) => `<button class="quiet" data-link="${i}">${name}</button>`).join('') : ''}`;
+  <p class="note">You also earn credits by playing: up to ${EARN.firstClear + EARN.threeStars} for each new level, ${EARN.daily} for the daily board and up to ${EARN.rushMax} for a Rush round.</p>${WebShop.on ? '<button class="quiet" data-playerid>Player ID</button>' : ''}${window.App ? App.links.map(([name], i) => `<button class="quiet" data-link="${i}">${name}</button>`).join('') : ''}`;
 }
 function applySkin() { document.documentElement.dataset.skin = S.skin; }
 
@@ -147,7 +147,7 @@ function sheet(html, buttons) {
 }
 function needCredits(cost, what) {
   const opts = [];
-  if (what === 'hint') opts.push(['Watch an ad for a free hint', async () => { if (await Ads.rewarded('free_hint')) { S.freeHints++; save(); drawTools(); useHint(); } else toast('No ad is ready. Try again later.'); }]);
+  if (what === 'hint' && CONFIG.ads.provider !== 'none') opts.push(['Watch an ad for a free hint', async () => { if (await Ads.rewarded('free_hint')) { S.freeHints++; save(); drawTools(); useHint(); } else toast('No ad is ready. Try again later.'); }]);
   opts.push(['Get credits', () => show('shop'), 'big'], ['Not now', () => { if (screen === 'game' && G.mode !== 'rush') judge(G); }, 'quiet']);
   sheet(`<h2>Not enough credits</h2><p>This costs ${cost}. You have ${S.credits}.</p>`, opts);
 }
@@ -378,14 +378,14 @@ function rushOver(g) {
     live.forEach(i => { g.b.val[i] = 0; g.b.kind[i] = 0; FX.pop(i, '--foam'); }); layout(); g.last = performance.now(); requestAnimationFrame(rushTick);
   };
   sheet(`<h2>The pool is full</h2><p>${g.score} points so far. Clear half the pool and keep going?</p>`, [
-    ['Watch an ad to continue', async () => { if (await Ads.rewarded('second_chance')) revive(); else { toast('No ad is ready right now.'); finish(); } }],
+    ...CONFIG.ads.provider === 'none' ? [] : [['Watch an ad to continue', async () => { if (await Ads.rewarded('second_chance')) revive(); else { toast('No ad is ready right now.'); finish(); } }]],
     [`Continue for ${COST.secondChance} credits`, () => { if (pay(COST.secondChance)) revive(); else { toast(`You need ${COST.secondChance} credits.`); rushOver(g); } }],
     ['End round', finish, 'quiet']]);
 }
 
 // ---------- input ----------
 function boot() {
-  applySkin(); hero(); Ads.banner();
+  WebShop.start(); applySkin(); hero(); Ads.banner();
   $('bar').classList.toggle('muted', !S.sound);
   $('sound').onclick = () => { S.sound = !S.sound; save(); $('bar').classList.toggle('muted', !S.sound); Sound.tap(); };
   $('back').onclick = () => {
@@ -399,7 +399,7 @@ function boot() {
   $('goLevels').onclick = () => show('levels'); $('goShop').onclick = () => show('shop');
   $('levelList').onclick = $('shopList').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const { level, buy: id, pack, skin, link } = b.dataset;
-    if (link) App.links[link][1]();
+    if (link) App.links[link][1](); if ('playerid' in b.dataset) WebShop.showId();
     if (level) startLevel(+level); if (id) buy(id); if (pack) buyCredits(pack);
     if (skin) { if (!S.skins.includes(skin)) { if (!pay(COST.theme)) return needCredits(COST.theme); S.skins.push(skin); } S.skin = skin; save(); applySkin(); drawShop(); }
   };
