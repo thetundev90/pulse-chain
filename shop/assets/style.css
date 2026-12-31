@@ -32,3 +32,8 @@ details form,details div{margin-top:10px}
 footer{padding:4px 16px;display:grid;gap:8px}
 a{color:inherit;overflow-wrap:anywhere}
 :focus-visible{outline:3px solid var(--pool);outline-offset:3px}
+.pack small{display:block;font:500 15px/1.35 system-ui,sans-serif;margin-top:3px}
+.games{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.games a{display:flex;gap:14px;align-items:center;background:var(--white);border-radius:22px;padding:12px;text-decoration:none}
+.games img{border-radius:15px;flex:none}
+.games b{display:block;font-size:20px}

@@ -1,40 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-game="{{id}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pulse Chain credits</title>
-<meta name="description" content="Buy credits for the puzzle game Pulse Chain.">
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<title>{{name}} shop</title>
+<meta name="description" content="Buy extras for {{name}}.">
+<link rel="icon" href="/icons/{{id}}.png">
+<link rel="stylesheet" href="/assets/style.css">
 </head>
-<body>
+<body style="--sea:{{color}}">
 <main>
-  <header><img src="icon.png" alt="" width="72" height="72"><h1>Pulse Chain credits</h1></header>
-  <p class="intro">Pulse Chain is a puzzle game. Tap a pufferfish until it bursts, and its spines set off the others. <a href="/play/">Play it here for free</a>.</p>
+  <header><img src="/icons/{{id}}.png" alt="" width="72" height="72"><h1>{{name}} shop</h1></header>
+  <p class="intro">{{about}} <a href="{{play}}">Play it here for free</a>.</p>
   <p id="test" class="note" hidden>Test shop. No real money is taken.</p>
 
   <section id="paid" hidden>
     <h2>Thank you</h2>
-    <p>Once your payment is confirmed, usually within a minute, open Pulse Chain and your credits are added. Your receipt comes by email.</p>
+    <p>Once your payment is confirmed, usually within a minute, open {{name}} in the same browser as before and your purchase is added. Your receipt comes by email.</p>
     <p>Nothing there after ten minutes? Write to <a class="support"></a>.</p>
   </section>
 
   <form id="buy">
     <label for="player">Player ID</label>
     <input id="player" name="player" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required aria-describedby="where">
-    <p id="where" class="hint">In the game, open Shop and tap Player ID.</p>
-    <fieldset id="packs"><legend>Credits</legend></fieldset>
-    <p class="hint">What they buy: a hint for 15, a theme for 150, Chain sight for 200, or 20 expert levels for 300. You can also earn credits by playing.</p>
+    <p id="where" class="hint">In the game, open Shop to find it.</p>
+    <fieldset id="packs"><legend>What to buy</legend></fieldset>
+    <p class="hint">{{uses}}</p>
     <label class="tick"><input type="checkbox" id="adult" required><span>I am 18 or older. If a child plays, I am their parent or guardian and I am the one paying.</span></label>
     <button class="big">Go to payment</button>
     <p class="error" role="alert"></p>
-    <p class="hint">Creem sells the credits for us and handles the payment and tax. You see the full price before you pay. Credits work only in Pulse Chain and don't expire.</p>
+    <p class="hint">Creem sells this for us and handles the payment and tax. You see the full price before you pay. What you buy works only in the web version of {{name}} and doesn't expire.</p>
   </form>
 
   <section id="refund">
     <h2>Changed your mind?</h2>
-    <p>You have 14 days to withdraw from the purchase and get all your money back. You don't need a reason. The credits are then taken out of your game.</p>
+    <p>You have 14 days to withdraw from the purchase and get all your money back. You don't need a reason. What you bought is then taken out of your game.</p>
     <details>
       <summary>Withdraw from contract here</summary>
       <form id="withdraw">
@@ -60,6 +60,6 @@
     <p>Questions: <a class="support"></a></p>
   </footer>
 </main>
-<script src="shop.js"></script>
+<script src="/assets/shop-page.js"></script>
 </body>
 </html>

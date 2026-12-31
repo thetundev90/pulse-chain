@@ -1,3 +1,6 @@
+import { game, item } from './games.js';
+import { productOf } from './products.js';
+
 // The payment provider. To change provider, write another file with these three functions and import it in index.js.
 
 async function call(env, path, body) {
@@ -9,12 +12,12 @@ async function call(env, path, body) {
 }
 
 // Returns the address of the provider's payment page.
-export async function createCheckout(env, { player, pack, returnUrl }) {
-  const product = env['CREEM_PRODUCT_' + pack.id.toUpperCase()];
-  if (!product) throw new Error('No Creem product is set for ' + pack.id);
+export async function createCheckout(env, { gameId, player, itemId, returnUrl }) {
+  const product = productOf(env, gameId, itemId), i = item(gameId, itemId);
+  if (!product) throw new Error('No Creem product is set for ' + gameId + '/' + itemId);
   const c = await call(env, '/v1/checkouts', {
     product_id: product, success_url: returnUrl,
-    metadata: { game: 'pulse-chain', player, pack: pack.id, credits: String(pack.credits) }
+    metadata: { game: gameId, player, pack: itemId, credits: String(i.credits || i.help || i.stamps || 1) }
   });
   return c.checkout_url;
 }
@@ -22,7 +25,7 @@ export async function createCheckout(env, { player, pack, returnUrl }) {
 export async function refund(env, payment) { await call(env, '/v1/refunds', { transaction_id: payment }); }
 
 // Checks that a message really comes from the provider. Returns null if it doesn't, otherwise one of:
-// { type: 'paid', id, payment, player, pack, credits, email } | { type: 'reversed', payment } | { type: 'ignore' }
+// { type: 'paid', id, payment, game, player, pack, credits, email } | { type: 'reversed', payment } | { type: 'ignore' }
 export async function readEvent(env, request) {
   const body = await request.text(), given = request.headers.get('creem-signature') || '';
   if (!env.CREEM_WEBHOOK_SECRET || !/^[0-9a-f]{64}$/i.test(given)) return null;
@@ -32,10 +35,10 @@ export async function readEvent(env, request) {
 
   const { eventType, object: o } = JSON.parse(body);
   const meta = o?.metadata || o?.checkout?.metadata || {};
-  if (meta.game !== 'pulse-chain') return { type: 'ignore' };                                        // another product of the same store
+  if (!game(meta.game)) return { type: 'ignore' };                                                   // another product of the same store
   if (eventType === 'checkout.completed') {
     if (o.order?.status !== 'paid' || !o.order.transaction) return { type: 'ignore' };
-    return { type: 'paid', id: o.id, payment: o.order.transaction, player: meta.player, pack: meta.pack, credits: Number(meta.credits), email: o.customer?.email || '' };
+    return { type: 'paid', id: o.id, payment: o.order.transaction, game: meta.game, player: meta.player, pack: meta.pack, credits: Number(meta.credits), email: o.customer?.email || '' };
   }
   if (eventType === 'refund.created') {
     // A partial refund, made by hand in the dashboard, leaves the credits alone.
