@@ -47,7 +47,7 @@ Keep to these rules, or Google can close the account:
 - Visitors in Europe need a consent message before personalised ads.
 
 ## Turn on real payments on the web
-Web purchases are simulated. A web credit shop paid through Creem is built in `shop/` and switched off. [shop/README.md](shop/README.md) has the steps to turn it on.
+Purchases in this copy are simulated on the web. The public web version, with a real shop paid through Creem, is made by `shop/`, which does the same for the other four games. See [shop/README.md](shop/README.md).
 
 ## App Clip
 `ios/App/Clip` is a small demo that iPhones open without installing the game: a warm-up board, then one big reef, then an invitation to get the full game. It is written in SwiftUI because [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/app-clips) tell App Clips not to use web views. It has no ads, purchases or data collection.
