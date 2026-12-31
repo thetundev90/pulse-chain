@@ -47,6 +47,4 @@ Keep to these rules, or Google can close the account:
 - Visitors in Europe need a consent message before personalised ads.
 
 ## Turn on real payments on the web
-Web purchases are simulated. Before selling credits you need:
-1. A payment provider, connected in `buyPack()` in `money.js`.
-2. A small server with player accounts that adds credits after the provider confirms a payment. Credits are now kept in the player's browser, where they can be edited or lost.
+Web purchases are simulated. A web credit shop paid through Creem is built in `shop/` and switched off. [shop/README.md](shop/README.md) has the steps to turn it on.

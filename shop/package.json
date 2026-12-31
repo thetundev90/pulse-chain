@@ -1,0 +1,7 @@
+{
+  "name": "pulse-chain-shop",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.js", "test": "node test/test.js", "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler pages deploy --branch main" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

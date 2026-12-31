@@ -108,3 +108,4 @@ dialog button:not(.big):not(.quiet){background:var(--v3)}
 #shopList .quiet{display:block;font-size:16px;padding-left:0}
 .prose{text-align:left;max-height:60vh;overflow-y:auto;-webkit-user-select:text;user-select:text}
 #banner.empty{display:none}
+.playerId{font:700 26px/1.3 Grandstander,sans-serif;-webkit-user-select:all;user-select:all;overflow-wrap:anywhere}

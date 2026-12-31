@@ -14,6 +14,8 @@ const Ads = (() => {
   const push = o => window.adsbygoogle.push(o);
   if (google) push({ preloadAdBreaks: 'on', sound: 'on' });
 
+  if (c.provider === 'none') { $('banner').classList.add('empty'); return { banner() {}, visible() {}, fullScreen: async () => {}, rewarded: async () => false }; }
+
   function banner() {
     const box = $('bannerSlot');
     if (!google) { box.innerHTML = '<div class="demoAd">Your banner ad appears here</div>'; return; }
@@ -56,12 +58,11 @@ const Ads = (() => {
   };
 })();
 
-// Resolves true when the pack is paid for.
-// Before taking real money: open the provider's checkout here, and have your server add the credits
-// after the provider confirms the payment. Credits kept only in the browser can be edited by the player.
+// Resolves true when the pack is paid for. The web shop resolves false: its credits arrive later, through webshop.js.
+if (CONFIG.payments.provider === 'shop') for (const p of CONFIG.packs) p.hide = !p.web;
 async function buyPack(pack) {
   if (CONFIG.payments.provider === 'demo') return confirmDemoPurchase(pack);
-  throw new Error('No payment provider is connected yet');
+  await WebShop.open(pack); return false;
 }
 function confirmDemoPurchase(pack) {
   return new Promise(done => {
