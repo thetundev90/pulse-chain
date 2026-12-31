@@ -30,6 +30,7 @@ for (const [id, g] of Object.entries(GAMES)) {
   html = change(html, '</head>', `<link rel="icon" href="/icons/${id}.png">\n</head>`);
   if (g.repo) {
     html = change(html, `<script src="/${id}/game.js">`, `<script src="/${id}/shop-config.js"></script>\n<script src="/assets/shop-web.js"></script>\n<script src="/${id}/game.js">`);
+    if (g.css) writeFileSync(path.join(dir, 'style.css'), read(path.join(dir, 'style.css')) + g.css + '\n');
     writeFileSync(path.join(dir, 'shop-config.js'), `window.GAME = ${JSON.stringify({ id, name: g.name, help: g.help, items: g.items })};\n`);
   } else {                                 // Pulse Chain has its own shop code. Only this copy uses the web shop; the iPhone app keeps site/config.js.
     let config = read(path.join(dir, 'config.js'));
