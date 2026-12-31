@@ -21,6 +21,12 @@ async function inspect() {
   const versions = brief(await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`));
   await show('iPhone version', async () => versions);
   await show('store text', async () => brief(await get(`/v1/appStoreVersions/${versions[0].id}/appStoreVersionLocalizations`)));
+  await show('pictures', async () => {
+    const [l] = brief(await get(`/v1/appStoreVersions/${versions[0].id}/appStoreVersionLocalizations`)), out = {};
+    for (const s of brief(await get(`/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`))) out[s.screenshotDisplayType] = brief(await get(`/v1/appScreenshotSets/${s.id}/appScreenshots`)).map(x => `${x.fileName} ${x.assetDeliveryState?.state}`);
+    for (const s of brief(await get(`/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets`))) out['video ' + s.previewType] = brief(await get(`/v1/appPreviewSets/${s.id}/appPreviews`)).map(x => `${x.fileName} ${JSON.stringify(x.videoDeliveryState || x.assetDeliveryState)}`);
+    return out;
+  });
   await show('review details', async () => { const d = brief(await get(`/v1/appStoreVersions/${versions[0].id}/appStoreReviewDetail`))[0]; return { notes: d.notes, contact: ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'].map(k => `${k} ${d[k] ? 'is set' : 'is missing'}`) }; });
   await show('purchases', async () => brief(await get(`/v1/apps/${app.id}/inAppPurchasesV2`)));
   const infos = brief(await get(`/v1/apps/${app.id}/appInfos`));
@@ -40,17 +46,18 @@ const ref = (type, id) => ({ data: { type, id } });
 const orNull = p => get(p).catch(e => { if (/: 404 /.test(e.message)) return null; throw e; });
 
 // Reserve a place, send the bytes, then confirm with a checksum: Apple's way for every picture.
-async function upload(type, relationships, file) {
+async function upload(type, relationships, file, extra, checksum = true) {
   const bytes = fs.readFileSync(file);
-  const { data } = await api('POST', '/v1/' + type, { data: { type, attributes: { fileName: path.basename(file), fileSize: bytes.length }, relationships } });
+  const { data } = await api('POST', '/v1/' + type, { data: { type, attributes: { fileName: path.basename(file), fileSize: bytes.length, ...extra }, relationships } });
   for (const o of data.attributes.uploadOperations) {
     const r = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: bytes.subarray(o.offset, o.offset + o.length) });
     if (!r.ok) throw new Error('Sending ' + path.basename(file) + ': ' + r.status);
   }
-  await api('PATCH', `/v1/${type}/${data.id}`, { data: { type, id: data.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(bytes).digest('hex') } } });
+  await api('PATCH', `/v1/${type}/${data.id}`, { data: { type, id: data.id, attributes: { uploaded: true, ...(checksum && { sourceFileChecksum: crypto.createHash('md5').update(bytes).digest('hex') }) } } });
+  return data.id;
 }
 
-// Fills the page from store/. Safe to run again: it updates texts and adds only what is missing.
+// Fills the page from store/. Safe to run again: it updates texts, adds what is missing and removes screenshots that are no longer in store/screenshots.
 async function fill() {
   const c = JSON.parse(fs.readFileSync(path.join(root, 'store/app-store.json'))), md = fs.readFileSync(path.join(root, 'store/listing.md'), 'utf8');
   const line = k => md.match(new RegExp(`\\*\\*${k}[^*]*\\*\\* (.+)`))[1].trim(), part = k => md.split(`## ${k}\n`)[1].split('\n## ')[0].trim();
@@ -74,9 +81,10 @@ async function fill() {
   let v = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`)).data[0];
   if (!v) v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: rel } })).data;
   // MANUAL: once Apple approves the app, it waits until you press Release.
-  await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL', ...(c.copyright && { copyright: c.copyright }) }).then(() => ''));
+  await step('version', () => patch('appStoreVersions', v.id, { releaseType: 'MANUAL' }).then(() => ''));
   await step('review notes', async () => {
     const attributes = { demoAccountRequired: false, notes: part('Notes for App Review') }, d = await orNull(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`);
+    if (d?.data && d.data.attributes.notes === attributes.notes) return ' (already there)';   // Apple refuses changes until the review contact is filled in
     if (d?.data) await patch('appStoreReviewDetails', d.data.id, attributes);
     else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes, relationships: { appStoreVersion: ref('appStoreVersions', v.id) } } });
   });
@@ -85,8 +93,35 @@ async function fill() {
   for (const [dir, screenshotDisplayType] of [['6.9-inch', 'APP_IPHONE_67'], ['6.3-inch', 'APP_IPHONE_61']]) await step(dir + ' screenshots', async () => {
     let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === screenshotDisplayType);
     if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } })).data;
-    const have = (await get(`/v1/appScreenshotSets/${set.id}/appScreenshots`)).data.map(s => s.attributes.fileName), from = path.join(root, 'store/screenshots', dir);
-    for (const f of fs.readdirSync(from).sort()) if (!have.includes(f)) await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f));
+    const old = (await get(`/v1/appScreenshotSets/${set.id}/appScreenshots`)).data, have = old.map(s => s.attributes.fileName), from = path.join(root, 'store/screenshots', dir), want = fs.readdirSync(from).sort();
+    for (const f of want) if (!have.includes(f)) await upload('appScreenshots', { appScreenshotSet: ref('appScreenshotSets', set.id) }, path.join(from, f));
+    // Old ones go last, so the page is never empty.
+    const gone = old.filter(s => !want.includes(s.attributes.fileName));
+    for (const s of gone) await api('DELETE', '/v1/appScreenshots/' + s.id);
+    return `: ${want.length} there, ${gone.length} old ones removed`;
+  });
+  await step('preview video', async () => {
+    let set = (await get(`/v1/appStoreVersionLocalizations/${text.id}/appPreviewSets`)).data.find(s => s.attributes.previewType === 'IPHONE_67');
+    if (!set) set = (await api('POST', '/v1/appPreviewSets', { data: { type: 'appPreviewSets', attributes: { previewType: 'IPHONE_67' }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } })).data;
+    const old = (await get(`/v1/appPreviewSets/${set.id}/appPreviews`)).data[0];
+    if (old) return ' (already there) ' + JSON.stringify(old.attributes.videoDeliveryState || old.attributes.assetDeliveryState);
+    await upload('appPreviews', { appPreviewSet: ref('appPreviewSets', set.id) }, path.join(root, 'store/preview-video.mp4'), { mimeType: 'video/mp4' });
+  });
+  await step('header picture', async () => {
+    const library = (await get(`/v1/apps/${app.id}/assetLibrary`)).data.id, file = 'store-header.png';
+    let image = (await get(`/v1/appAssetLibraries/${library}/images?limit=200`)).data.find(i => i.attributes.fileName === file && i.attributes.state !== 'FAILED')?.id;
+    if (!image) image = await upload('appAssetLibraryImages', { assetLibrary: ref('appAssetLibraries', library) }, path.join(root, 'store', file), { category: 'CREATIVE_ASSETS', referenceName: 'Pulse Chain header' }, false);
+    let state; for (let i = 0; i < 20; i++) {
+      state = (await get('/v1/appAssetLibraryImages/' + image)).data.attributes;
+      if (!['AWAITING_UPLOAD', 'UPLOAD_COMPLETE'].includes(state.state)) break;
+      await new Promise(r => setTimeout(r, 6000));
+    }
+    if (state.state === 'FAILED') throw new Error('Apple refused the picture: ' + JSON.stringify(state.stateDetails));
+    const placed = (await get(`/v1/appAssetLibraryImages/${image}/placements`)).data.map(p => p.attributes.placementType), notes = [];
+    for (const placementType of ['PRODUCT_PAGE_HEADER_ASSET', 'APP_STORE_SEARCH_RESULTS_ASSET']) if (!placed.includes(placementType))
+      await api('POST', '/v1/appAssetLibraryPlacements', { data: { type: 'appAssetLibraryPlacements', attributes: { placementType }, relationships: { image: ref('appAssetLibraryImages', image), appStoreVersionLocalization: ref('appStoreVersionLocalizations', text.id) } } }).catch(e => notes.push(placementType + ' ' + e.message));
+    if (notes.length) throw new Error(notes.join(' || '));
+    return ': ' + state.state;
   });
 
   const all = (await get('/v1/territories?limit=200')).data.map(t => t.id), lands = all.filter(t => !c.skipCountries.includes(t));
@@ -129,6 +164,21 @@ async function fill() {
   if (failed) throw new Error(`${failed} steps failed, see above. The rest is filled in.`);
   console.log('Everything is filled in. Nothing was submitted.');
 }
-const jobs = { inspect, register, fill };
+// Lets the owner of the Apple account test every TestFlight build. Prints no names or addresses: these logs are public.
+async function testers() {
+  const app = (await get(`/v1/apps?limit=200&filter[bundleId]=${appId}`)).data.find(a => a.attributes.bundleId === appId);
+  let group = (await get(`/v1/betaGroups?filter[app]=${app.id}&filter[isInternalGroup]=true&limit=50`)).data[0];
+  if (!group) group = (await api('POST', '/v1/betaGroups', { data: { type: 'betaGroups', attributes: { name: 'Owner', isInternalGroup: true, hasAccessToAllBuilds: true }, relationships: { app: ref('apps', app.id) } } })).data;
+  console.log('Internal group is there, gets every build:', group.attributes.hasAccessToAllBuilds);
+  const owner = (await get('/v1/users?filter[roles]=ACCOUNT_HOLDER&limit=5')).data[0]?.attributes;
+  if (!owner) throw new Error('No account holder found');
+  const inGroup = (await get(`/v1/betaGroups/${group.id}/betaTesters?limit=200`)).data.some(t => t.attributes.email?.toLowerCase() === owner.username.toLowerCase());
+  if (!inGroup) await api('POST', '/v1/betaTesters', { data: { type: 'betaTesters', attributes: { email: owner.username, firstName: owner.firstName, lastName: owner.lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } })
+    .catch(e => { throw new Error(e.message.split(owner.username).join('(owner)')); });
+  console.log(inGroup ? 'The owner is already a tester.' : 'Added the owner as a tester.');
+  const builds = (await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3&include=buildBetaDetail`));
+  for (const b of builds.data) console.log('Build', b.attributes.version, b.attributes.processingState, (builds.included || []).find(d => d.id === b.relationships.buildBetaDetail?.data?.id)?.attributes.internalBuildState || '');
+}
+const jobs = { inspect, register, fill, testers };
 if (!Object.hasOwn(jobs, process.argv[2])) { console.error('Use one of: ' + Object.keys(jobs).join(', ')); process.exit(1); }
 jobs[process.argv[2]]().catch(e => { console.log('::error::' + e.message); process.exit(1); });
