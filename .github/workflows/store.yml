@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight
+        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight; attach picks the build; submit sends it to review
         type: choice
-        options: [inspect, register, fill, testers]
+        options: [inspect, register, fill, testers, attach, submit]
+      build:
+        description: Build number, for attach and submit
 permissions:
   contents: read
 concurrency: store
@@ -20,9 +22,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: node tools/store.js "$DO"
+      - run: node tools/store.js "$DO" "$BUILD"
         env:
           DO: ${{ inputs.do }}
+          BUILD: ${{ inputs.build }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 || secrets.APPSTORE_P8 }}
           APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID || secrets.APPSTORE_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPSTORE_ISSUER_ID }}

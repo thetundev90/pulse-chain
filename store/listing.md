@@ -1,6 +1,6 @@
 # App Store page
 
-The **App Store page** workflow on GitHub reads this file and `app-store.json`, and fills in App Store Connect. It never submits the app.
+The **App Store page** workflow on GitHub reads this file and `app-store.json`, and fills in App Store Connect. Only its `submit` choice sends the app to review.
 
 - **Name (30 max):** Pulse Chain
 - **Subtitle (30 max):** Set off the perfect chain
