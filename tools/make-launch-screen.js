@@ -1,4 +1,4 @@
-// Draws the app icon and launch screen from the game's own artwork. node tools/make-icon.js
+// Draws the launch screen from the game's own artwork. The app icon is a finished picture, so it is not drawn here. node tools/make-launch-screen.js
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), A = path.join(__dirname, '../ios/App/App/Assets.xcassets');
@@ -10,7 +10,6 @@ const { chromium } = require('playwright'), path = require('path');
     await p.waitForTimeout(200);
     for (const f of files) await p.screenshot({ path: path.join(A, f) });
   };
-  await draw(1024, .92, true, ['AppIcon.appiconset/AppIcon-512@2x.png']);
   await draw(2732, .16, false, ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'].map(f => 'Splash.imageset/' + f));
   await b.close();
 })();

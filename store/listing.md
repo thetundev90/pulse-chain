@@ -7,7 +7,7 @@ The **App Store page** workflow on GitHub reads this file and `app-store.json`, 
 - **Category:** Games, Puzzle and Casual
 - **Promotional text (170 max):** Play the new daily board: three tries, no boosters, and a fresh puzzle every day. Can you clear the whole reef in the fewest taps?
 - **Keywords (100 bytes max):** puzzle,logic,brain,chain reaction,strategy,tap,fish,daily,offline,think,levels
-- **Copyright:** the year and the owner's name, in `app-store.json`
+- **Copyright:** the year and the owner's name, typed in App Store Connect
 - **Support URL / Privacy Policy URL:** in `app-store.json`
 - **Marketing URL:** the same website. AdMob looks for `app-ads.txt` at its root, such as `https://example.com/app-ads.txt`
 
