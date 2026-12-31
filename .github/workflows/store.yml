@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight; attach picks the build; submit sends it to review
+        description: inspect only reads; register adds the bundle id; fill writes the page and never submits it; testers adds the account owner to TestFlight; clip lets testers open the App Clip; attach picks the build; submit sends it to review
         type: choice
-        options: [inspect, register, fill, testers, attach, submit]
+        options: [inspect, register, fill, testers, clip, attach, submit]
       build:
-        description: Build number, for attach and submit
+        description: Build number, for clip, attach and submit
 permissions:
   contents: read
 concurrency: store

@@ -48,3 +48,12 @@ Keep to these rules, or Google can close the account:
 
 ## Turn on real payments on the web
 Web purchases are simulated. A web credit shop paid through Creem is built in `shop/` and switched off. [shop/README.md](shop/README.md) has the steps to turn it on.
+
+## App Clip
+`ios/App/Clip` is a small demo that iPhones open without installing the game: a warm-up board, then one big reef, then an invitation to get the full game. It is written in SwiftUI because [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/app-clips) tell App Clips not to use web views. It has no ads, purchases or data collection.
+
+- `tools/check-clip.sh play` plays it in a simulator, and `tools/check-clip.sh build` checks its size and identity. GitHub runs both on pull requests.
+- The clip travels inside the app, so `tools/build-ios.sh` sends both to Apple.
+- The rules in `Engine.swift` must match `site/engine.js`.
+- `store/clip-card.png` and `store/clip-card.md` are for the App Clip section in App Store Connect.
+- To open the clip from the website, the site needs `.well-known/apple-app-site-association` naming `WD3VV9RBV9.com.samirovsky.pulsechain.Clip`, and a Smart App Banner. Both wait for the app's Apple ID number.

@@ -1,4 +1,4 @@
-// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill | testers | attach BUILD | submit BUILD
+// Reads or fills the App Store page through Apple's API. node tools/store.js inspect | register | fill | testers | clip BUILD | attach BUILD | submit BUILD
 // Only submit sends the app to review. Apple has no API for creating the app record, the privacy answers or the agreements.
 const { token } = require('./check-apple.js'), { appId } = require('../capacitor.config.json');
 async function api(method, path, body) {
@@ -215,6 +215,22 @@ async function submit(number) {
   const done = (await api('PATCH', '/v1/reviewSubmissions/' + s.id, { data: { type: 'reviewSubmissions', id: s.id, attributes: { submitted: true } } })).data;
   console.log('Sent to review: ' + done.attributes.state);
 }
-const jobs = { inspect, register, fill, testers, attach, submit };
+// Lets testers open the App Clip of one TestFlight build from the TestFlight app. Changes nothing on the App Store.
+async function clip(number) {
+  if (!/^\d{12}$/.test(number || '')) throw new Error('Give the build number, such as 202612310318.');
+  const app = (await get(`/v1/apps?limit=200&filter[bundleId]=${appId}`)).data.find(a => a.attributes.bundleId === appId);
+  const found = await get(`/v1/builds?filter[app]=${app.id}&filter[version]=${number}&include=buildBundles`);
+  const bundle = (found.included || []).find(b => b.type === 'buildBundles' && b.attributes.bundleType === 'APP_CLIP');
+  if (!bundle) throw new Error(`Build ${number} has no App Clip`);
+  console.log('App Clip', bundle.attributes.bundleId);
+  if ((await get(`/v1/buildBundles/${bundle.id}/betaAppClipInvocations`)).data.length) return console.log('Testers can open it already.');
+  await api('POST', '/v1/betaAppClipInvocations', {
+    data: { type: 'betaAppClipInvocations', attributes: { url: `https://appclip.apple.com/id?p=${bundle.attributes.bundleId}` },
+      relationships: { buildBundle: ref('buildBundles', bundle.id), betaAppClipInvocationLocalizations: { data: [{ type: 'betaAppClipInvocationLocalizations', id: '${en}' }] } } },
+    included: [{ type: 'betaAppClipInvocationLocalizations', id: '${en}', attributes: { title: 'Play the demo', locale: 'en-US' } }]
+  });
+  console.log('Testers can open it now.');
+}
+const jobs = { inspect, register, fill, testers, clip, attach, submit };
 if (!Object.hasOwn(jobs, process.argv[2])) { console.error('Use one of: ' + Object.keys(jobs).join(', ')); process.exit(1); }
 jobs[process.argv[2]](process.argv[3]).catch(e => { console.log('::error::' + e.message); process.exit(1); });
